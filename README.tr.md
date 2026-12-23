@@ -1,3 +1,5 @@
+> **Not:** Bu, projenin eski ve ayrıntılı Türkçe açıklamasıdır. Güncel test kapsamı ve sonuçlar için [İngilizce README'ye](README.md) bakın.
+
 # AI Destekli 3 Katmanlı Test Otomasyon Framework'ü
 
 LambdaTest E-Commerce Playground üzerinde çalışan, **UI · API · DB · E2E** katmanlarını tek çatı altında toplayan Java + Maven tabanlı test otomasyon projesi. Self-healing locator, Groq/ML destekli hata analizi ve **QA Command Center** dashboard ile birlikte gelir.

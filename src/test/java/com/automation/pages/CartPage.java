@@ -112,7 +112,7 @@ public class CartPage {
     }
 
     private void click(WebElement element) {
-        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", element);
+        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center', behavior:'instant'});", element);
         wait.until(ExpectedConditions.elementToBeClickable(element)).click();
     }
 }

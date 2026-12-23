@@ -1,46 +1,63 @@
-# Web Test Automation Framework
+# Web, API and Database Test Automation
 
-A personal test automation project in Java. It tests the [LambdaTest E-Commerce Playground](https://ecommerce-playground.lambdatest.io), a demo online shop, and the reqres.in practice API.
+[![Tests](https://github.com/Zeliha-2/-web-test-otomasyon/actions/workflows/tests.yml/badge.svg)](https://github.com/Zeliha-2/-web-test-otomasyon/actions/workflows/tests.yml)
+
+A personal QA project. It tests a [demo online shop](https://ecommerce-playground.lambdatest.io), a [practice booking API](https://restful-booker.herokuapp.com) and a sample database.
 
 This project was developed with AI tools.
 
 [Türkçe README](README.tr.md)
 
-## Test coverage
+## Tests that run on every push
 
-| Layer | Area | Scenarios |
+| Area | What is checked | Tests |
 |---|---|---|
-| UI | Login, Register, Forgot Password, My Account, Account Settings, Newsletter, Wish List, Search, Cart, Checkout | 202 |
-| API | reqres.in endpoints | 32 |
-| Database | H2 and SQL Server | 35 |
-| End-to-end | Order flow | 4 |
-| **Total** | | **273** |
+| Login | Wrong passwords, invalid emails, injection attempts | 24 |
+| Search | Products, empty searches, special characters | 18 |
+| Cart | Quantities, required options, removing products | 16 |
+| Database (H2) | Create, read, update, delete and constraints | 20 |
+| Booking API | Create and read bookings, 404 and 403 responses | 4 |
 
-## Main features
+GitHub Actions also runs the Postman regression tests and the SQL data checks.
 
-- **Data-driven tests:** scenarios are stored in JSON files
-- **Page Object Model:** page actions are separate from the tests
-- **Backup locators:** if the main locator fails, the framework tries other locators
-- **AI failure analysis:** an LLM suggests a possible cause for failed tests (needs an API key)
-- **Dashboard:** shows test history, failures and screenshots
+## Bugs found
 
-## Tools
+- **Shop:** quantity 0 or -1 shows a success message, but the cart stays empty ([report](docs/shop-bug-report.md))
+- **Booking API:** five validation bugs, such as accepting a negative price ([reports](api-testing/docs/bug-reports.md))
+- **Test project:** REST Assured failed on every 4xx response when Java used the Turkish locale. The tests now use the English locale.
 
-Java 17, Selenium 4, TestNG, REST Assured, Maven, H2, SQL Server, ExtentReports, Python (Flask)
+## Manual and API testing
+
+The [api-testing](api-testing) folder has a test plan, test cases, bug reports, a Postman collection and SQL checks.
 
 ## How to run
 
 You need JDK 17+, Maven 3.9+ and Google Chrome.
 
 ```bash
+# API and database tests
+mvn test "-Dtest=BookingApiTest,DbTest"
+
+# Browser tests
 mvn test "-Dtest=LoginUiTest"
-mvn clean test
+mvn test "-Dtest=SearchUiTest"
+mvn test "-Dtest=CartUiTest"
 ```
 
-Settings are in `src/test/resources/config/config.properties`. Use environment variables such as `AI_API_KEY` for private values. Some database and end-to-end tests also need SQL Server.
+Set the environment variable `HEADLESS=true` to run without a browser window. Some database tests are skipped if SQL Server is not available.
 
-## Known limits
+## Project structure
 
-- Some Forgot Password security scenarios are designed to fail
-- Automatic Jira issue creation is still in development
-- There is no CI/CD pipeline yet
+| Folder | Content |
+|---|---|
+| `src/test/java/.../tests` | Test classes |
+| `src/test/java/.../pages` | Page objects |
+| `src/test/resources/testdata` | Test scenarios in JSON |
+| `api-testing` | Manual API testing, Postman and SQL |
+| `.github/workflows` | GitHub Actions setup |
+
+**Tools:** Java, Selenium, TestNG, REST Assured, Maven, H2, Postman, SQL, GitHub Actions
+
+## Next steps
+
+The shop was redesigned, so these older tests still need to be updated: Register, Forgot Password, My Account, Account Settings, Newsletter, Wish List, Checkout and the end-to-end flow. The reqres.in tests need an API key.

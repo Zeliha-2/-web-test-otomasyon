@@ -2,6 +2,8 @@
 
 A personal test automation project in Java. It tests the [LambdaTest E-Commerce Playground](https://ecommerce-playground.lambdatest.io), a demo online shop, and the reqres.in practice API.
 
+This project was developed with AI tools.
+
 [Türkçe README](README.tr.md)
 
 ## Test coverage

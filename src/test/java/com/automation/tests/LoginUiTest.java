@@ -30,20 +30,16 @@ public class LoginUiTest extends BaseTest {
                 "Login page title validation failed.");
 
         LoginPage loginPage = new LoginPage();
-        loginPage.login(scenario.getEmail(), scenario.getPassword());
+        // A unique address avoids the site's limit on failed logins per email.
+        String email = scenario.getEmail().replace("${unique}", Long.toString(System.nanoTime(), 36));
+        loginPage.login(email, scenario.getPassword());
 
-        if (scenario.isExpectWarning()) {
-            String warningText = loginPage.getWarningMessage();
-            Assert.assertTrue(
-                    !warningText.isBlank()
-                            && warningText.toLowerCase().contains(scenario.getExpectedWarningContains().toLowerCase()),
-                    "Expected warning text was not found for case " + scenario.getCaseId()
-                            + " actual=[" + warningText + "]");
-        } else {
-            // For empty/invalid form input cases, browser-side validation may block submit.
-            Assert.assertTrue(
-                    DriverFactory.getDriver().getCurrentUrl().contains("route=account/login"),
-                    "Expected to remain on login page for case " + scenario.getCaseId());
-        }
+        String warning = loginPage.getWarningMessage();
+        Assert.assertTrue(
+                warning.contains(scenario.getExpectedWarningContains()),
+                "Warning for " + scenario.getCaseId() + " was [" + warning + "]");
+        Assert.assertTrue(
+                DriverFactory.getDriver().getCurrentUrl().contains("route=account/login"),
+                "User should stay on the login page for " + scenario.getCaseId());
     }
 }

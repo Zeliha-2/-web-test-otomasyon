@@ -30,7 +30,6 @@ public class LoginPage {
         emailInput.sendKeys(email == null ? "" : email);
 
         WebElement passwordInput = SelfHealingElementFinder.find(driver, List.of(
-                By.id("password"),
                 By.id("input-password"),
                 By.name("password"),
                 By.cssSelector("input[type='password']"),
@@ -41,10 +40,10 @@ public class LoginPage {
         passwordInput.sendKeys(password == null ? "" : password);
 
         SelfHealingElementFinder.find(driver, List.of(
+                By.cssSelector("#form-login button[type='submit']"),
                 By.cssSelector("input[value='Login']"),
-                By.cssSelector("button[type='submit']"),
                 By.xpath("//input[@type='submit' and contains(@value,'Login')]"),
-                By.xpath("//button[contains(.,'Login')]"),
+                By.xpath("//form//button[normalize-space()='Login']"),
                 By.xpath("//form//input[contains(@value,'Login')]")
         )).click();
     }

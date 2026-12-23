@@ -7,246 +7,112 @@ import java.time.Duration;
 import java.util.List;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 public class CartPage {
-    private static final List<By> PRODUCT_THUMB_SELECTORS = List.of(
-            By.cssSelector("div.product-thumb"),
-            By.cssSelector(".product-layout .product-thumb"),
-            By.cssSelector("#content .product-thumb"),
-            By.cssSelector(".product-grid .product-thumb"),
-            By.cssSelector(".product-layout"));
-
-    private static final List<By> ADD_TO_CART_IN_CARD = List.of(
-            By.cssSelector("button[onclick*='cart.add']"),
-            By.cssSelector("a[onclick*='cart.add']"),
-            By.cssSelector("[data-original-title*='Add to Cart']"),
-            By.cssSelector("button[title*='Add to Cart']"),
-            By.xpath(".//button[contains(@onclick,'cart.add')]"),
-            By.xpath(".//*[contains(@title,'Add to Cart') or contains(@data-original-title,'Add to Cart')]"));
+    private static final By PRODUCT_NAME = By.cssSelector(".pg-prod-card .pg-prod-name");
+    private static final By SUCCESS_ALERT = By.cssSelector("#alert .alert-success");
+    private static final By OPTION_ERROR = By.cssSelector("#form-product .invalid-feedback.d-block");
+    private static final By CART = By.id("shopping-cart");
+    private static final By CART_ROWS = By.cssSelector("#output-cart tbody tr");
+    private static final By REMOVE_BUTTON = By.cssSelector("#output-cart a[href*='cart.remove']");
 
     private final WebDriver driver;
+    private final WebDriverWait wait;
 
     public CartPage() {
         this.driver = DriverFactory.getDriver();
+        this.wait = new WebDriverWait(
+                driver, Duration.ofSeconds(ConfigManager.getInt("explicit.wait.seconds", 8)));
     }
 
+    /** Opens a product from the home page and adds one item to the cart. */
     public boolean addProductToCartByNameFragment(String nameFragment) {
-        String frag = normalizeFragment(nameFragment);
-        if (frag == null) {
-            return false;
-        }
-        WebElement target = findProductThumb(frag);
-        if (target == null) {
-            return false;
-        }
-
-        try {
-            WebElement addButton = SelfHealingElementFinder.findWithin(target, ADD_TO_CART_IN_CARD);
-            ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", addButton);
-            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", addButton);
-            return true;
-        } catch (Exception ignored) {
-            return false;
-        }
+        return addProductToCart(nameFragment, 1);
     }
 
     /**
-     * Ana sayfadaki ürün kartından detay sayfasına gider, miktar alanına yazar ve sepete ekler.
+     * Opens a product from the home page and adds it to the cart.
+     *
+     * @return true if the site shows a success message, false if it shows a product option error
      */
-    public boolean addProductToCartFromDetailWithQuantity(String nameFragment, int quantity) {
-        String frag = normalizeFragment(nameFragment);
-        if (frag == null) {
-            return false;
-        }
-        int sec = ConfigManager.getInt("explicit.wait.seconds", 8);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(sec));
+    public boolean addProductToCart(String nameFragment, int quantity) {
+        driver.get(findProductLink(nameFragment));
 
-        WebElement target = findProductThumb(frag);
-        if (target == null) {
-            return false;
-        }
+        WebElement quantityInput = SelfHealingElementFinder.find(driver, List.of(
+                By.id("input-quantity"),
+                By.cssSelector("#form-product input[name='quantity']")));
+        quantityInput.clear();
+        quantityInput.sendKeys(String.valueOf(quantity));
 
-        WebElement titleLink;
-        try {
-            titleLink = SelfHealingElementFinder.findWithin(target, List.of(
-                    By.cssSelector("h4 a"),
-                    By.cssSelector(".caption h4 a"),
-                    By.cssSelector("a[href*='route=product/product']"),
-                    By.xpath(".//a[contains(@href,'product/product')]")));
-        } catch (Exception e) {
-            return false;
-        }
+        WebElement addButton = SelfHealingElementFinder.find(driver, List.of(
+                By.id("button-cart"),
+                By.cssSelector("#form-product button[type='submit']")));
+        click(addButton);
 
-        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", titleLink);
-        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", titleLink);
-
-        wait.until(d -> d.getCurrentUrl().contains("route=product/product"));
-        wait.until(ExpectedConditions.presenceOfElementLocated(By.tagName("body")));
-        try {
-            WebElement qty = SelfHealingElementFinder.find(driver, List.of(
-                    By.id("input-quantity"),
-                    By.name("quantity"),
-                    By.cssSelector("input[name='quantity']"),
-                    By.xpath("//input[@id='input-quantity' or @name='quantity']")));
-            qty.clear();
-            qty.sendKeys(String.valueOf(Math.max(0, quantity)));
-        } catch (Exception e) {
-            return false;
-        }
-
-        try {
-            WebElement addBtn = SelfHealingElementFinder.find(driver, List.of(
-                    By.id("button-cart"),
-                    By.cssSelector("#button-cart"),
-                    By.cssSelector("button[onclick*='cart.add']"),
-                    By.xpath("//button[@id='button-cart' or contains(@onclick,'cart.add')]")));
-            ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", addBtn);
-            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", addBtn);
-        } catch (Exception e) {
-            return false;
-        }
-
-        try {
-            Thread.sleep(900);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        String url = driver.getCurrentUrl().toLowerCase();
-        String body = visibleBodyTextLower();
-        if (quantity <= 0) {
-            if (url.contains("route=checkout/cart") && !body.contains("empty") && !body.contains("no results")) {
-                return true;
-            }
-            boolean validation =
-                    body.contains("minimum")
-                            || body.contains("greater than")
-                            || body.contains("warning")
-                            || body.contains("error")
-                            || !driver.findElements(By.cssSelector(".alert-danger")).isEmpty();
-            return !validation;
-        }
-        return url.contains("route=product/product")
-                || url.contains("route=checkout/cart")
-                || body.contains("success")
-                || !driver.findElements(By.cssSelector(".alert-success")).isEmpty();
-    }
-
-    public void removeAllLinesFromCart() {
-        openCartPage();
-        int sec = ConfigManager.getInt("explicit.wait.seconds", 8);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(sec));
-        wait.until(ExpectedConditions.presenceOfElementLocated(By.tagName("body")));
-        for (int i = 0; i < 25; i++) {
-            List<WebElement> removes = driver.findElements(By.cssSelector(
-                    "button[title='Remove'], a[title='Remove'], button[data-original-title='Remove'], "
-                            + "button[onclick*='cart.remove'], .btn-danger[onclick*='cart.remove']"));
-            boolean clicked = false;
-            for (WebElement r : removes) {
-                try {
-                    if (r.isDisplayed()) {
-                        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", r);
-                        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", r);
-                        clicked = true;
-                        break;
-                    }
-                } catch (Exception ignored) {
-                    // try next
-                }
-            }
-            if (!clicked) {
-                break;
-            }
-            try {
-                Thread.sleep(400);
-            } catch (InterruptedException ie) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-        }
+        wait.until(ExpectedConditions.or(
+                ExpectedConditions.visibilityOfElementLocated(SUCCESS_ALERT),
+                ExpectedConditions.visibilityOfElementLocated(OPTION_ERROR)));
+        return !driver.findElements(SUCCESS_ALERT).isEmpty();
     }
 
     public String waitForCartAlertText() {
-        int sec = ConfigManager.getInt("explicit.wait.seconds", 8);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(sec));
-        By alertBy = By.cssSelector(
-                ".alert-success, .alert.alert-success, .alert-danger, .alert.alert-danger, .alert-warning");
-        try {
-            WebElement alert = wait.until(ExpectedConditions.visibilityOfElementLocated(alertBy));
-            return alert.getText().trim();
-        } catch (Exception ignored) {
-            try {
-                WebElement alert = SelfHealingElementFinder.find(driver, List.of(
-                        By.cssSelector(".alert-success"),
-                        By.cssSelector(".alert-danger"),
-                        By.cssSelector(".alert")));
-                return alert.getText().trim();
-            } catch (Exception e) {
-                return "";
-            }
-        }
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(SUCCESS_ALERT)).getText().trim();
     }
 
     public void openCartPage() {
         String home = ConfigManager.get("store.home.url");
-        if (home == null || home.isBlank()) {
-            home = "https://ecommerce-playground.lambdatest.io/index.php";
+        String base = home == null || home.isBlank()
+                ? "https://ecommerce-playground.lambdatest.io/index.php"
+                : home.split("\\?", 2)[0];
+        driver.get(base + "?route=checkout/cart&language=en-gb");
+        wait.until(ExpectedConditions.visibilityOfElementLocated(CART));
+    }
+
+    public void removeAllLinesFromCart() {
+        openCartPage();
+        for (int left = driver.findElements(CART_ROWS).size(); left > 0; left--) {
+            int expected = left - 1;
+            click(driver.findElement(REMOVE_BUTTON));
+            wait.ignoring(StaleElementReferenceException.class)
+                    .until(d -> d.findElements(CART_ROWS).size() == expected);
         }
-        int qMark = home.indexOf('?');
-        String base = qMark >= 0 ? home.substring(0, qMark) : home;
-        driver.get(base + "?route=checkout/cart");
+    }
+
+    public boolean isEmpty() {
+        return driver.findElement(CART).getText().contains("Your shopping cart is empty!");
     }
 
     public boolean cartContains(String expectedText) {
-        if (expectedText == null || expectedText.isBlank()) {
-            return false;
-        }
-        return visibleBodyTextLower().contains(expectedText.toLowerCase());
+        return driver.findElements(CART_ROWS).stream()
+                .anyMatch(row -> row.getText().toLowerCase().contains(expectedText.toLowerCase()));
+    }
+
+    public int quantityOfFirstLine() {
+        String value = driver.findElement(By.cssSelector("#output-cart input[name='quantity']"))
+                .getDomProperty("value");
+        return Integer.parseInt(value);
     }
 
     public String visibleBodyTextLower() {
         return driver.findElement(By.tagName("body")).getText().toLowerCase();
     }
 
-    private static String normalizeFragment(String nameFragment) {
-        if (nameFragment == null || nameFragment.isBlank()) {
-            return null;
-        }
-        return nameFragment.trim().toLowerCase();
+    private String findProductLink(String nameFragment) {
+        wait.until(ExpectedConditions.presenceOfElementLocated(PRODUCT_NAME));
+        return driver.findElements(PRODUCT_NAME).stream()
+                .filter(e -> e.getDomProperty("textContent").toLowerCase().contains(nameFragment.toLowerCase()))
+                .map(e -> e.getDomProperty("href"))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Product is not on the home page: " + nameFragment));
     }
 
-    private WebElement findProductThumb(String frag) {
-        int sec = ConfigManager.getInt("explicit.wait.seconds", 8);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(sec));
-        wait.until(d -> SelfHealingElementFinder.anyPresent(d, PRODUCT_THUMB_SELECTORS));
-
-        JavascriptExecutor js = (JavascriptExecutor) driver;
-        js.executeScript("window.scrollTo(0, 0);");
-
-        for (int pass = 0; pass < 14; pass++) {
-            for (By selector : PRODUCT_THUMB_SELECTORS) {
-                List<WebElement> thumbs = driver.findElements(selector);
-                for (WebElement thumb : thumbs) {
-                    try {
-                        if (thumb.isDisplayed() && thumb.getText().toLowerCase().contains(frag)) {
-                            return thumb;
-                        }
-                    } catch (Exception ignored) {
-                        // stale
-                    }
-                }
-            }
-            js.executeScript("window.scrollBy(0, Math.max(window.innerHeight || 600, 500));");
-            try {
-                Thread.sleep(250);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-        }
-        return null;
+    private void click(WebElement element) {
+        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", element);
+        wait.until(ExpectedConditions.elementToBeClickable(element)).click();
     }
 }

@@ -38,7 +38,7 @@ public final class E2EOrderFlow {
 
         boolean added = cartPage.addProductToCartByNameFragment(product);
         if (!added) {
-            added = cartPage.addProductToCartFromDetailWithQuantity(product, 1);
+            added = cartPage.addProductToCart(product, 1);
         }
         Assert.assertTrue(
                 added,

@@ -19,6 +19,8 @@
         <extent.version>5.1.2</extent.version>
         <jackson.version>2.18.3</jackson.version>
         <slf4j.version>2.0.16</slf4j.version>
+        <!-- REST Assured fails on 4xx/5xx responses when Java uses the Turkish locale. -->
+        <argLine>-Duser.language=en</argLine>
     </properties>
 
     <dependencies>

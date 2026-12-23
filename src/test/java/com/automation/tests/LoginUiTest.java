@@ -35,10 +35,10 @@ public class LoginUiTest extends BaseTest {
         if (scenario.isExpectWarning()) {
             String warningText = loginPage.getWarningMessage();
             Assert.assertTrue(
-                    (!warningText.isBlank()
-                            && warningText.toLowerCase().contains(scenario.getExpectedWarningContains().toLowerCase()))
-                            || DriverFactory.getDriver().getCurrentUrl().contains("route=account/login"),
-                    "Expected warning text was not found for case " + scenario.getCaseId());
+                    !warningText.isBlank()
+                            && warningText.toLowerCase().contains(scenario.getExpectedWarningContains().toLowerCase()),
+                    "Expected warning text was not found for case " + scenario.getCaseId()
+                            + " actual=[" + warningText + "]");
         } else {
             // For empty/invalid form input cases, browser-side validation may block submit.
             Assert.assertTrue(

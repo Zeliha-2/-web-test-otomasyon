@@ -57,7 +57,7 @@ public class ForgotPasswordUiTest extends BaseTest {
                     "Expected success info not found for case " + scenario.getCaseId() + " msg=" + msg);
         } else {
             Assert.assertTrue(
-                    msg.contains(expected) || DriverFactory.getDriver().getCurrentUrl().contains("route=account/forgotten"),
+                    !msg.isBlank() && msg.contains(expected),
                     "Expected failure/validation feedback not found for case " + scenario.getCaseId() + " msg=" + msg);
         }
     }

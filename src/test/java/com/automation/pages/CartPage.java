@@ -127,7 +127,7 @@ public class CartPage {
                             || body.contains("warning")
                             || body.contains("error")
                             || !driver.findElements(By.cssSelector(".alert-danger")).isEmpty();
-            return !validation && false;
+            return !validation;
         }
         return url.contains("route=product/product")
                 || url.contains("route=checkout/cart")

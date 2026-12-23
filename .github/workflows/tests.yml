@@ -17,14 +17,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
           cache: maven
       - name: Database and booking API tests
         run: mvn -B test "-Dtest=DbTest,BookingApiTest"
+      - name: Test summary
+        if: always()
+        run: python3 .github/scripts/test_summary.py
       - name: SQL data checks
         run: python3 api-testing/sql/run_checks.py
       - name: Postman regression tests
@@ -38,17 +41,20 @@ jobs:
       matrix:
         suite: [LoginUiTest, SearchUiTest, CartUiTest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
           cache: maven
       - name: Browser tests
         run: mvn -B test "-Dtest=${{ matrix.suite }}"
+      - name: Test summary
+        if: always()
+        run: python3 .github/scripts/test_summary.py
       - name: Save test report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: report-${{ matrix.suite }}
           path: target/surefire-reports
